@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 
 FOX = "https://www.foxesscloud.com"
@@ -17,6 +18,15 @@ API_KEY = os.environ["FOX_API_KEY"]
 GIST_TOKEN = os.environ["GIST_TOKEN"]
 GIST_ID = os.environ["GIST_ID"]
 FILE = "solar.json"
+
+
+def call(req, who):
+    """Faz a chamada e, se der erro, diz de qual serviço veio e o que ele respondeu."""
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"{who} respondeu HTTP {e.code}: {e.read()[:300].decode(errors='replace')}") from None
 
 
 def fox(method, path, body=None, query=""):
@@ -30,8 +40,7 @@ def fox(method, path, body=None, query=""):
         headers={"token": API_KEY, "timestamp": ts, "signature": sign, "lang": "en",
                  "Content-Type": "application/json", "User-Agent": "solar-da-casa"},
     )
-    with urllib.request.urlopen(req, timeout=20) as r:
-        out = json.load(r)
+    out = call(req, f"Fox {path}")
     if out.get("errno") != 0:
         raise RuntimeError(f"Fox {path}: errno {out.get('errno')} {out.get('msg')}")
     return out.get("result")
@@ -80,8 +89,7 @@ def main():
         headers={"Authorization": f"Bearer {GIST_TOKEN}", "Accept": "application/vnd.github+json",
                  "User-Agent": "solar-da-casa"},
     )
-    with urllib.request.urlopen(req, timeout=20):
-        pass
+    call(req, "GitHub Gist")
     print("Gist atualizado:", data)
 
 
