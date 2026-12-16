@@ -1,0 +1,22 @@
+name: Fox para o Gist
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # a cada 10 minutos (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch:          # botão "Run workflow" para rodar na hora
+
+permissions:
+  contents: read
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ler a Fox e gravar no Gist
+        run: python3 fox_to_gist.py
+        env:
+          FOX_API_KEY: ${{ secrets.FOX_API_KEY }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          GIST_ID: 0c18fa03046df934dcf950c551fd306a
